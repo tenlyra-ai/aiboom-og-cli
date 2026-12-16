@@ -1,0 +1,114 @@
+name: "aiboom OpenGraph Image Generator"
+description: "Generate studio 2K OpenGraph (1200x630) & blog hero images via aiboom.ai REST API v1 with upfront credit quotes and 100% auto-refund."
+author: "aiboom AI Studio"
+branding:
+  icon: "image"
+  color: "purple"
+
+inputs:
+  title:
+    description: "Headline / topic for the OpenGraph image (required unless prompt is provided)."
+    required: false
+    default: ""
+  subtitle:
+    description: "Optional secondary subheadline."
+    required: false
+    default: ""
+  brand:
+    description: "Optional subtle site or brand label (e.g. myblog.dev)."
+    required: false
+    default: ""
+  preset:
+    description: "Curated visual preset: dark-obsidian, light-editorial, neon-saas, gradient-glass, brutalist-mono, cyber-tokyo."
+    required: false
+    default: "dark-obsidian"
+  model:
+    description: "aiboom image model ID (e.g. nano_banana_3, flux31, ideogram_v3, flux3_klein)."
+    required: false
+    default: "nano_banana_3"
+  aspect:
+    description: "Image aspect ratio (16:9, 1:1, 4:5, 3:4, 9:16)."
+    required: false
+    default: "16:9"
+  out:
+    description: "Output image file path inside the repository workspace (.png, .jpg, .jpeg, .webp)."
+    required: false
+    default: "public/og.png"
+  max-credits:
+    description: "Hard server + client credit cap per run."
+    required: false
+    default: "30"
+  dry-run:
+    description: "When 'true', calls POST /api/v1/quotes only (0 credits spent)."
+    required: false
+    default: "false"
+  no-text:
+    description: "When 'true', generates pure visual artwork without rendered text."
+    required: false
+    default: "false"
+  prompt:
+    description: "Optional extra custom art direction."
+    required: false
+    default: ""
+  api-key:
+    description: "Optional aiboom mcp_ personal API token (or set env.AIBOOM_API_KEY)."
+    required: false
+    default: ""
+  timeout-seconds:
+    description: "Max polling wait time in seconds."
+    required: false
+    default: "180"
+  poll-interval-seconds:
+    description: "Polling interval in seconds."
+    required: false
+    default: "3"
+  node-version:
+    description: "Node.js version to use (20+)."
+    required: false
+    default: "20"
+
+outputs:
+  out-path:
+    description: "Resolved path of the generated OpenGraph image."
+    value: ${{ steps.generate.outputs.out-path }}
+  job-id:
+    description: "aiboom generation job ID (empty in dry-run mode)."
+    value: ${{ steps.generate.outputs.job-id }}
+  credits:
+    description: "Quoted or spent aiboom credits."
+    value: ${{ steps.generate.outputs.credits }}
+  model:
+    description: "Resolved aiboom model ID."
+    value: ${{ steps.generate.outputs.model }}
+  format:
+    description: "Verified image format from binary magic bytes (png, jpeg, webp)."
+    value: ${{ steps.generate.outputs.format }}
+  dry-run:
+    description: "Whether the step ran in dry-run mode ('true' or 'false')."
+    value: ${{ steps.generate.outputs.dry-run }}
+
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - id: generate
+      shell: bash
+      env:
+        INPUT_TITLE: ${{ inputs.title }}
+        INPUT_SUBTITLE: ${{ inputs.subtitle }}
+        INPUT_BRAND: ${{ inputs.brand }}
+        INPUT_PRESET: ${{ inputs.preset }}
+        INPUT_MODEL: ${{ inputs.model }}
+        INPUT_ASPECT: ${{ inputs.aspect }}
+        INPUT_OUT: ${{ inputs.out }}
+        INPUT_MAX_CREDITS: ${{ inputs.max-credits }}
+        INPUT_DRY_RUN: ${{ inputs.dry-run }}
+        INPUT_NO_TEXT: ${{ inputs.no-text }}
+        INPUT_PROMPT: ${{ inputs.prompt }}
+        INPUT_API_KEY: ${{ inputs.api-key }}
+        INPUT_TIMEOUT_SECONDS: ${{ inputs.timeout-seconds }}
+        INPUT_POLL_INTERVAL_SECONDS: ${{ inputs.poll-interval-seconds }}
+      run: node "${GITHUB_ACTION_PATH}/src/action.mjs"
